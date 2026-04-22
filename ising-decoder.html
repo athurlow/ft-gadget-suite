@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ising decoder — FT gadget suite</title>
+  <link rel="stylesheet" href="styles/shared.css" />
+  <script src="scripts/shared.js"></script>
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <span class="brand">FT gadget suite</span>
+      <a href="index.html">Home</a>
+      <a href="gadget-explorer.html">Gadget explorer</a>
+      <a href="benchmark-estimator.html">Benchmark estimator</a>
+      <a href="ising-decoder.html" class="active">Ising decoder</a>
+      <a href="https://github.com/athurlow/ft-gadget-suite">GitHub</a>
+    </nav>
+
+    <h1>Ising pre-decoder</h1>
+    <p class="subtitle">
+      Map a surface-code syndrome volume (2D × T) to a 3D-Ising decoding problem and pre-process it with a CNN before MWPM. Analytical estimate, not a simulation: the canvases are illustrative random samples at the computed defect densities.
+    </p>
+
+    <div style="background: var(--color-background-warning); color: var(--color-text-warning); border-radius: var(--border-radius-md); padding: 10px 14px; margin-bottom: 1.25rem; font-size: 13px; line-height: 1.6;">
+      No decoder runs in your browser. Numbers are derived analytically from <code>d</code>, <code>T</code>, <code>p</code>, and the syndrome-density reduction factor <code>α</code> — set <code>α</code> to match whichever paper you trust. Defaults below are mid-range literature values.
+    </div>
+
+    <div style="margin-bottom: 1rem;">
+      <div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 8px;">Mode preset</div>
+      <div style="display: flex; gap: 8px;">
+        <button id="mode-fast" data-mode="fast" style="padding: 0 18px;">Fast (α = 0.55)</button>
+        <button id="mode-accurate" data-mode="accurate" style="padding: 0 18px;">Accurate (α = 0.70)</button>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.25rem;">
+      <div>
+        <label style="display: block; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px;">Code distance d</label>
+        <input type="number" id="dist" value="13" min="3" max="51" step="2" style="width: 100%;" />
+      </div>
+      <div>
+        <label style="display: block; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px;">Rounds T</label>
+        <input type="number" id="rounds" value="10" min="1" max="200" step="1" style="width: 100%;" />
+      </div>
+      <div>
+        <label style="display: block; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px;">Physical error p</label>
+        <input type="number" id="perr" value="0.001" min="0.00001" max="0.01" step="0.0001" style="width: 100%;" />
+      </div>
+      <div>
+        <label style="display: block; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px;">Reduction α</label>
+        <input type="number" id="alpha" value="0.70" min="0" max="0.95" step="0.05" style="width: 100%;" />
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.25rem;">
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem;">
+        <div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 6px;">Defects, raw</div>
+        <div id="stat-raw" style="font-size: 22px; font-weight: 500;">—</div>
+      </div>
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem;">
+        <div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 6px;">Defects, post-decoder</div>
+        <div id="stat-post" style="font-size: 22px; font-weight: 500;">—</div>
+      </div>
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem;">
+        <div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 6px;">Effective p_eff</div>
+        <div id="stat-peff" style="font-size: 22px; font-weight: 500;">—</div>
+      </div>
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem;">
+        <div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 6px;">LER suppression</div>
+        <div id="stat-ler" style="font-size: 22px; font-weight: 500;">—</div>
+      </div>
+    </div>
+
+    <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+      <div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 10px;">Formulas</div>
+      <div id="formulas" style="font-family: var(--font-mono); font-size: 13px; line-height: 1.9;"></div>
+    </div>
+
+    <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px;">
+        <div style="font-size: 13px; color: var(--color-text-secondary);">Illustrative single-slice syndrome</div>
+        <div style="font-size: 11px; color: var(--color-text-tertiary);">Bernoulli draws at the computed densities, not real decoder output</div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div>
+          <div style="font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; text-align: center;">Raw, density 4·p</div>
+          <canvas id="canvas-raw" width="320" height="320" style="width: 100%; height: auto; image-rendering: pixelated; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);"></canvas>
+        </div>
+        <div>
+          <div style="font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; text-align: center;">After pre-decoder, density 4·p·(1−α)</div>
+          <canvas id="canvas-post" width="320" height="320" style="width: 100%; height: auto; image-rendering: pixelated; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md);"></canvas>
+        </div>
+      </div>
+      <div style="font-size: 12px; color: var(--color-text-secondary); line-height: 1.6; margin-top: 12px;">
+        Each cell is one bulk-syndrome detector at one time slice. Defect density per detector ≈ 4·p in the simplified depolarizing model (the factor 4 ≈ stabilizer weight; real circuit-level noise gives a similar O(p) prefactor — see Fowler et al. 2012). The 3D structure (d−1)² × T detectors per round window is what the CNN actually consumes.
+      </div>
+    </div>
+
+    <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <div style="font-size: 13px; color: var(--color-text-secondary);">Schematic CUDA-Q snippet</div>
+        <button id="copy" style="height: 28px; padding: 0 12px; font-size: 12px;">Copy</button>
+      </div>
+      <pre id="code" style="font-family: var(--font-mono); font-size: 12px; line-height: 1.55; background: var(--color-background-secondary); padding: 12px; border-radius: var(--border-radius-md); overflow-x: auto; margin: 0; white-space: pre;"></pre>
+    </div>
+
+    <div style="background: var(--color-background-info); color: var(--color-text-info); border-radius: var(--border-radius-md); padding: 12px 14px; margin-bottom: 1.25rem; font-size: 13px; line-height: 1.6;">
+      Decoding helps but doesn't fix insufficient d. The pre-decoder behaves like a noise reduction (p → p_eff), but the topological logical error still scales as (p_eff / p_th)^((d+1)/2). If d is too small, both p and p_eff give catastrophic LER.
+      <div style="margin-top: 10px;">
+        <a id="to-explorer" href="gadget-explorer.html" style="text-decoration: none;"><button style="font-size: 13px;">See p_L at p_eff in the gadget explorer →</button></a>
+      </div>
+    </div>
+
+    <div style="font-size: 12px; color: var(--color-text-tertiary); line-height: 1.6;">
+      Wang, Harrington, Preskill. <em>Confinement-Higgs transition in a disordered gauge theory and the accuracy threshold for quantum memory.</em> Ann. Phys. 303, 31 (2003) — 3D random-bond Ising mapping for fault-tolerant decoding.
+      Dennis, Kitaev, Landahl, Preskill. <em>Topological quantum memory.</em> J. Math. Phys. 43, 4452 (2002) — original 2D-Ising mapping of surface-code decoding.
+      Meinerz, Park, Trebst. <em>Scalable neural decoder for topological surface codes.</em> Phys. Rev. Lett. 128, 080505 (2022) — CNN pre-decoder; reported syndrome-density reductions in the 0.5–0.8 range depending on architecture and training.
+      Higgott, Gidney. <em>Sparse blossom: correcting a million errors per core second with minimum-weight matching.</em> arXiv:2303.15933 (2023) — MWPM scaling ≈ O(N^{1.5}) in defect count N.
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    const { logicalError, fmt, fmtInt } = window.FTGadgets;
+
+    const MODE_ALPHA = { fast: 0.55, accurate: 0.70 };
+
+    function readParams() {
+      const q = new URLSearchParams(window.location.search);
+      if (q.has("d")) document.getElementById("dist").value = q.get("d");
+      if (q.has("T")) document.getElementById("rounds").value = q.get("T");
+      if (q.has("p")) document.getElementById("perr").value = q.get("p");
+      if (q.has("alpha")) document.getElementById("alpha").value = q.get("alpha");
+      if (q.has("mode") && MODE_ALPHA[q.get("mode")] !== undefined) {
+        setMode(q.get("mode"), false);
+      } else {
+        setMode("accurate", false);
+      }
+    }
+
+    function writeParams() {
+      const q = new URLSearchParams();
+      q.set("d", document.getElementById("dist").value);
+      q.set("T", document.getElementById("rounds").value);
+      q.set("p", document.getElementById("perr").value);
+      q.set("alpha", document.getElementById("alpha").value);
+      q.set("mode", currentMode);
+      window.history.replaceState({}, "", window.location.pathname + "?" + q.toString());
+    }
+
+    let currentMode = "accurate";
+    function setMode(mode, runCompute) {
+      currentMode = mode;
+      document.getElementById("mode-fast").style.borderColor =
+        mode === "fast" ? "var(--color-border-info)" : "var(--color-border-secondary)";
+      document.getElementById("mode-accurate").style.borderColor =
+        mode === "accurate" ? "var(--color-border-info)" : "var(--color-border-secondary)";
+      document.getElementById("alpha").value = MODE_ALPHA[mode];
+      if (runCompute !== false) compute();
+    }
+
+    function drawCanvas(canvasId, density, accentVar) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext("2d");
+      const N = 16;
+      const cell = canvas.width / N;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const accent = getComputedStyle(document.documentElement).getPropertyValue(accentVar).trim();
+      ctx.fillStyle = accent || "#10b981";
+      // Clamp density to a visualizable range — at very low p the canvas is empty, which is honest.
+      const visDensity = Math.min(0.95, density);
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+          if (Math.random() < visDensity) {
+            ctx.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
+          }
+        }
+      }
+    }
+
+    function compute() {
+      const d = parseInt(document.getElementById("dist").value) || 13;
+      const T = parseInt(document.getElementById("rounds").value) || 10;
+      const p = parseFloat(document.getElementById("perr").value) || 0.001;
+      const alpha = Math.max(0, Math.min(0.95, parseFloat(document.getElementById("alpha").value) || 0));
+
+      const stabPerRound = (d - 1) * (d - 1);          // bulk detectors per round (X or Z plaquettes)
+      const detectors = stabPerRound * T;              // total detectors in the syndrome volume
+      const rawDensity = Math.min(1, 4 * p);           // simplified per-detector defect probability
+      const postDensity = rawDensity * (1 - alpha);
+      const rawDefects = rawDensity * detectors;
+      const postDefects = postDensity * detectors;
+
+      const pEff = p * (1 - alpha);
+      const lerRaw = logicalError(d, p);
+      const lerPost = logicalError(d, pEff);
+      const lerSuppress = lerRaw / lerPost;
+      const mwpmSpeedup = Math.pow(1 - alpha, -1.5);
+
+      document.getElementById("stat-raw").textContent = fmt(rawDefects);
+      document.getElementById("stat-post").textContent = fmt(postDefects);
+      document.getElementById("stat-peff").textContent = fmt(pEff);
+      document.getElementById("stat-ler").textContent = fmt(lerSuppress) + "×";
+
+      const exp = Math.floor((d + 1) / 2);
+      document.getElementById("formulas").innerHTML =
+        `<div title="Bulk detectors in one round window: (d-1)² stabilizers × T rounds.">detectors        = (d−1)² · T = (${d}−1)² · ${T} = <strong>${detectors.toLocaleString()}</strong></div>` +
+        `<div title="Per-detector defect probability in a simplified depolarizing model. Real circuit-level noise gives a similar O(p) prefactor.">density (raw)    ≈ 4·p = 4·${p} = <strong>${fmt(rawDensity)}</strong></div>` +
+        `<div title="α is the fraction of syndrome events the pre-decoder removes.">density (post)   ≈ 4·p·(1−α) = 4·${p}·(1−${alpha}) = <strong>${fmt(postDensity)}</strong></div>` +
+        `<div>defects (raw)    = density · detectors = <strong>${fmt(rawDefects)}</strong></div>` +
+        `<div>defects (post)   = <strong>${fmt(postDefects)}</strong></div>` +
+        `<div title="The pre-decoder is treated as an effective noise reduction.">p_eff           = p · (1−α) = ${p}·(1−${alpha}) = <strong>${fmt(pEff)}</strong></div>` +
+        `<div>p_L (raw)        = 0.1 · (${p}/0.01)^${exp} = <strong>${fmt(lerRaw)}</strong></div>` +
+        `<div>p_L (post)       = 0.1 · (${pEff}/0.01)^${exp} = <strong>${fmt(lerPost)}</strong></div>` +
+        `<div>LER suppression = p_L(raw) / p_L(post) = <strong>${fmt(lerSuppress)}×</strong></div>` +
+        `<div title="Sparse blossom MWPM scales as O(N^1.5) in defect count N (Higgott+Gidney 2023).">MWPM speedup    ≈ (1−α)^(−3/2) = <strong>${fmt(mwpmSpeedup)}×</strong></div>`;
+
+      drawCanvas("canvas-raw", rawDensity, "--svg-noisy-text");
+      drawCanvas("canvas-post", postDensity, "--svg-rotate-text");
+
+      document.getElementById("code").textContent = `# Ising 3D pre-decoder + MWPM (schematic — algorithm-level)
+# d=${d}, T=${T}, p=${p}, mode=${currentMode}, alpha=${alpha}
+import cudaq
+
+@cudaq.kernel
+def decoded_round(syndrome: cudaq.qview):
+    # Physical realization (schematic):
+    #   1. Stack T rounds of (d-1)² bulk syndrome bits into a 3D volume.
+    #   2. Map detector events to a 3D random-bond Ising model
+    #      (Wang+Harrington+Preskill 2003).
+    #   3. CNN pre-decoder estimates likely error chains; flips a fraction
+    #      α=${alpha} of detector events that look explainable by short
+    #      single-qubit errors. Cost: O(d² · T) per inference.
+    #   4. Pass the residual syndrome to MWPM; sparse blossom complexity
+    #      ~ O(N^1.5), so density × ${alpha} reduction → ~${fmt(mwpmSpeedup)}× speedup.
+    #
+    # Effective physical error: p_eff = p·(1−α) = ${fmt(pEff)}
+    # Topological LER: p_L(p_eff) = ${fmt(lerPost)} (vs ${fmt(lerRaw)} raw)
+    pass
+
+# Next step: cross-validate α on circuit-level Stim simulations before
+# trusting the LER suppression number.`;
+
+      const peffStr = pEff.toExponential(3);
+      document.getElementById("to-explorer").href =
+        `gadget-explorer.html?g=cnot&d=${d}&p=${peffStr}`;
+
+      writeParams();
+    }
+
+    document.getElementById("mode-fast").addEventListener("click", () => setMode("fast"));
+    document.getElementById("mode-accurate").addEventListener("click", () => setMode("accurate"));
+    ["dist", "rounds", "perr", "alpha"].forEach(id => {
+      document.getElementById(id).addEventListener("input", compute);
+    });
+    document.getElementById("copy").addEventListener("click", function() {
+      const text = document.getElementById("code").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
+      const btn = document.getElementById("copy");
+      const orig = btn.textContent;
+      btn.textContent = "Copied";
+      setTimeout(() => { btn.textContent = orig; }, 1200);
+    });
+
+    readParams();
+    compute();
+  })();
+  </script>
+</body>
+</html>

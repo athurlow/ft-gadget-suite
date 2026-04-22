@@ -8,9 +8,9 @@ Three connected tools for planning fault-tolerant quantum operations on the surf
 
 - **Gadget explorer** — Pick a fault-tolerant gadget (lattice-surgery CNOT, 15-to-1 distillation, FT Hadamard, prep, measurement). See resource counts, a spacetime diagram, the logical error estimate, and a schematic CUDA-Q snippet.
 - **Benchmark estimator** — Take a distillation gadget and an algorithm T-count budget. Returns total magic states, factory-rounds, spacetime volume, and honest error-budget verdicts. Pre-loaded with Shor-2048 (Gidney+Ekerå 2019 and Gidney 2025) and 100-qubit Trotter.
-- **Ising decoder** — *(placeholder — drop the existing tool into `ising-decoder.html` and update `index.html` accordingly)*
+- **Ising decoder** — Map the syndrome volume (2D × T) to a 3D random-bond Ising model and pre-process with a CNN before MWPM. Set `d`, `T`, `p`, and the syndrome-density reduction `α`; get an effective `p_eff`, an LER suppression factor, and a sparse-blossom MWPM speedup. Cross-links into the gadget explorer at `p_eff`.
 
-The two tools share state via URL parameters (`?d=27&p=0.001&g=distill`), so links between them preserve the user's configuration.
+All three tools share state via URL parameters (e.g. `?d=27&p=0.001&g=distill` for the explorer, `?d=13&T=10&p=0.001&alpha=0.7&mode=accurate` for the Ising decoder), so links between them preserve the user's configuration.
 
 ## Deploying to GitHub Pages
 
@@ -30,14 +30,9 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000.
 
-## Adding the Ising decoder
+## Tunable constants
 
-The landing page reserves a slot for the Ising decoder at `ising-decoder.html`. When dropping in the existing tool:
-
-1. Copy the HTML file to the repo root as `ising-decoder.html`.
-2. Add `<link rel="stylesheet" href="styles/shared.css" />` to match the suite's styling.
-3. Add the nav block at the top, matching the pattern in the other two tools.
-4. Update the description in `index.html` under the "Ising decoder" card.
+The Ising decoder defaults the syndrome-density reduction `α` to 0.70 (accurate mode) / 0.55 (fast mode), in the mid-range of values reported for CNN pre-decoders (Meinerz, Park, Trebst, PRL 128, 080505, 2022). Override with whichever value you actually trust — the formulas update live.
 
 ## References
 
