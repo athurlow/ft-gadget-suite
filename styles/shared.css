@@ -20,6 +20,25 @@
   --color-border-primary: rgba(20, 20, 19, 0.36);
   --color-border-info: #378add;
 
+  --svg-data-fill: #e6f1fb;
+  --svg-data-stroke: #185fa5;
+  --svg-data-text: #0c447c;
+  --svg-merge-fill: #eeedfe;
+  --svg-merge-stroke: #534ab7;
+  --svg-merge-text: #3c3489;
+  --svg-rotate-fill: #e1f5ee;
+  --svg-rotate-stroke: #0f6e56;
+  --svg-rotate-text: #085041;
+  --svg-prep-fill: #eaf3de;
+  --svg-prep-stroke: #3b6d11;
+  --svg-prep-text: #27500a;
+  --svg-measure-fill: #faeeda;
+  --svg-measure-stroke: #854f0b;
+  --svg-measure-text: #633806;
+  --svg-noisy-fill: #faece7;
+  --svg-noisy-stroke: #993c1d;
+  --svg-noisy-text: #712b13;
+
   --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -50,6 +69,25 @@
     --color-border-tertiary: rgba(245, 244, 239, 0.12);
     --color-border-secondary: rgba(245, 244, 239, 0.24);
     --color-border-primary: rgba(245, 244, 239, 0.36);
+
+    --svg-data-fill: #0c447c;
+    --svg-data-stroke: #5fa1e0;
+    --svg-data-text: #b5d4f4;
+    --svg-merge-fill: #2a2566;
+    --svg-merge-stroke: #8e85e2;
+    --svg-merge-text: #cfc8ff;
+    --svg-rotate-fill: #0c4438;
+    --svg-rotate-stroke: #5fc0a4;
+    --svg-rotate-text: #a5e6d2;
+    --svg-prep-fill: #27500a;
+    --svg-prep-stroke: #8fc662;
+    --svg-prep-text: #c0dd97;
+    --svg-measure-fill: #633806;
+    --svg-measure-stroke: #d39645;
+    --svg-measure-text: #fac775;
+    --svg-noisy-fill: #5a1f0c;
+    --svg-noisy-stroke: #d6794e;
+    --svg-noisy-text: #f5b89a;
   }
 }
 
@@ -195,4 +233,17 @@ a {
 
 code, pre {
   font-family: var(--font-mono);
+}
+
+.tool-card {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-lg);
+  padding: 1.25rem 1.5rem;
+  transition: border-color 0.15s;
+}
+
+a:hover > .tool-card,
+a:focus-visible > .tool-card {
+  border-color: var(--color-border-secondary);
 }
