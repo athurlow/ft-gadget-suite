@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FT gadget suite</title>
+  <link rel="stylesheet" href="styles/shared.css" />
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <span class="brand">FT gadget suite</span>
+      <a href="index.html" class="active">Home</a>
+      <a href="gadget-explorer.html">Gadget explorer</a>
+      <a href="benchmark-estimator.html">Benchmark estimator</a>
+      <a href="https://github.com/athurlow/ft-gadget-suite">GitHub</a>
+    </nav>
+
+    <h1>Fault-tolerant gadget suite</h1>
+    <p class="subtitle">
+      Three connected tools for planning fault-tolerant quantum operations on the surface code. Analytical estimates, formulas shown inline, no black boxes.
+    </p>
+
+    <div style="display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 2rem;">
+      <a href="gadget-explorer.html" style="text-decoration: none; color: inherit;">
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem 1.5rem; transition: border-color 0.15s;">
+          <h2 style="margin: 0 0 6px;">Gadget explorer</h2>
+          <p style="margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 1.6;">
+            Pick a gadget (lattice-surgery CNOT, 15-to-1 distillation, FT Hadamard, prep, measurement). See resource counts, a spacetime diagram, and the logical error estimate for your chosen code distance and physical error rate. Separate distillation output-error card shows the two independent failure modes.
+          </p>
+        </div>
+      </a>
+
+      <a href="benchmark-estimator.html" style="text-decoration: none; color: inherit;">
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem 1.5rem;">
+          <h2 style="margin: 0 0 6px;">Benchmark estimator</h2>
+          <p style="margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 1.6;">
+            Takes a distillation gadget and an algorithm T-count budget, returns total magic states, factory-rounds, spacetime volume, and honest error-budget verdicts. Pre-loaded with Shor-2048 (Gidney+Ekerå 2019 and Gidney 2025) and 100-qubit Trotter configurations. Per-algorithm recommended d surfaces the hard truth about scale.
+          </p>
+        </div>
+      </a>
+
+      <a href="ising-decoder.html" style="text-decoration: none; color: inherit;">
+        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem 1.5rem;">
+          <h2 style="margin: 0 0 6px;">Ising decoder</h2>
+          <p style="margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 1.6;">
+            Ising-model pre-decoder for surface-code syndromes. [Add once the tool is dropped into the repo — see README.]
+          </p>
+        </div>
+      </a>
+    </div>
+
+    <div style="font-size: 12px; color: var(--color-text-tertiary); line-height: 1.7; border-top: 0.5px solid var(--color-border-tertiary); padding-top: 1.5rem;">
+      <p style="margin: 0 0 8px;">References</p>
+      <p style="margin: 0 0 6px;">Fowler, Mariantoni, Martinis, Cleland. <em>Surface codes: Towards practical large-scale quantum computation.</em> Phys. Rev. A 86, 032324 (2012).</p>
+      <p style="margin: 0 0 6px;">Litinski. <em>A game of surface codes.</em> Quantum 3, 128 (2019).</p>
+      <p style="margin: 0 0 6px;">Bravyi, Kitaev. <em>Universal quantum computation with ideal Clifford gates and noisy ancillas.</em> Phys. Rev. A 71, 022316 (2005).</p>
+      <p style="margin: 0 0 6px;">Gidney, Ekerå. <em>How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits.</em> arXiv:1905.09749 (2019).</p>
+      <p style="margin: 0;">Gidney. <em>How to factor 2048 bit RSA integers with less than a million noisy qubits.</em> arXiv:2505.15917 (2025).</p>
+    </div>
+  </div>
+</body>
+</html>

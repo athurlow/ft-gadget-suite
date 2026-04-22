@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Benchmark estimator — FT gadget suite</title>
+  <link rel="stylesheet" href="styles/shared.css" />
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <span class="brand">FT gadget suite</span>
+      <a href="index.html">Home</a>
+      <a href="gadget-explorer.html">Gadget explorer</a>
+      <a href="benchmark-estimator.html" class="active">Benchmark estimator</a>
+      <a href="https://github.com/athurlow/ft-gadget-suite">GitHub</a>
+    </nav>
+
+    <h1>Benchmark estimator</h1>
+    <p class="subtitle">
+      Take a distillation gadget and an algorithm T-count budget. Get total magic states, factory-rounds, spacetime volume, and an honest verdict on whether the error budget closes.
+    </p>
+
+    <div id="prefill-banner" style="display: none; background: var(--color-background-info); color: var(--color-text-info); border-radius: var(--border-radius-md); padding: 10px 14px; margin-bottom: 1.25rem; font-size: 13px;"></div>
+
+    <div style="margin-bottom: 1rem;">
+      <div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 8px;">Gadget parameters</div>
+      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+        <div>
+          <label style="display: block; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px;">Distance d</label>
+          <input type="number" id="dist" value="13" min="3" max="51" step="2" style="width: 100%;" />
+        </div>
+        <div>
+          <label style="display: block; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px;">Physical p</label>
+          <input type="number" id="perr" value="0.001" min="0.00001" max="0.01" step="0.0001" style="width: 100%;" />
+        </div>
+        <div>
+          <label style="display: block; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px;">Patches / factory</label>
+          <input type="number" id="patches" value="16" min="1" step="1" style="width: 100%;" />
+        </div>
+        <div>
+          <label style="display: block; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px;">Rounds / factory</label>
+          <input type="number" id="rounds" value="143" min="1" step="1" style="width: 100%;" />
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom: 1.25rem;">
+      <div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 8px;">Algorithm</div>
+      <div style="display: grid; grid-template-columns: 1fr 160px 140px; gap: 12px; align-items: end;">
+        <div>
+          <select id="alg" style="width: 100%;">
+            <option value="shor2048" selected>Shor-2048 (Gidney+Ekerå 2019)</option>
+            <option value="shor2048_2025">Shor-2048 (Gidney 2025, low-qubit)</option>
+            <option value="trotter100">100-qubit Trotter, 1000 steps</option>
+            <option value="trotter100_deep">100-qubit Trotter, 10⁴ steps (dynamics)</option>
+            <option value="custom">Custom T-count</option>
+          </select>
+        </div>
+        <div>
+          <label style="display: block; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px;">T-count</label>
+          <input type="text" id="tcount" value="6.0e9" style="width: 100%;" />
+        </div>
+        <div>
+          <label style="display: block; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px;">Parallel factories</label>
+          <input type="number" id="factories" value="10" min="1" step="1" style="width: 100%;" />
+        </div>
+      </div>
+      <div id="alg-hint" style="font-size: 12px; color: var(--color-text-tertiary); margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+        <div id="alg-hint-text"></div>
+        <button id="use-recommended" style="height: 26px; padding: 0 10px; font-size: 12px; white-space: nowrap;">Use recommended d</button>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.25rem;">
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem;">
+        <div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 6px;">T states needed</div>
+        <div id="stat-t" style="font-size: 22px; font-weight: 500;">—</div>
+      </div>
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem;">
+        <div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 6px;">Factory-rounds total</div>
+        <div id="stat-fr" style="font-size: 22px; font-weight: 500;">—</div>
+      </div>
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem;">
+        <div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 6px;">Distillation qubits</div>
+        <div id="stat-q" style="font-size: 22px; font-weight: 500;">—</div>
+      </div>
+      <div style="background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem;">
+        <div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 6px;">Spacetime volume</div>
+        <div id="stat-v" style="font-size: 22px; font-weight: 500;">—</div>
+      </div>
+    </div>
+
+    <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+      <div style="font-size: 13px; color: var(--color-text-secondary); margin-bottom: 10px;">Budget breakdown</div>
+      <div id="breakdown" style="font-family: var(--font-mono); font-size: 13px; line-height: 1.9;"></div>
+      <div style="display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 0.5px solid var(--color-border-tertiary); flex-wrap: wrap;">
+        <span style="font-size: 12px; color: var(--color-text-secondary);">Overhead multiplier (data + routing + idle):</span>
+        <input type="number" id="overhead" value="8" min="1" max="20" step="1" style="width: 60px; height: 28px; font-size: 12px;" />
+        <span style="font-size: 12px; color: var(--color-text-secondary);">× factory qubits =</span>
+        <span id="total-physical" style="font-size: 13px; font-family: var(--font-mono); font-weight: 500;">—</span>
+        <span style="font-size: 11px; color: var(--color-text-tertiary);">estimated total physical qubits</span>
+      </div>
+      <div style="font-size: 11px; color: var(--color-text-tertiary); margin-top: 6px;">
+        Reference: Gidney+Ekerå 2019 factored Shor-2048 at ~20M physical qubits total. Adjust multiplier to taste — typical range 5–10×.
+      </div>
+    </div>
+
+    <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px;">
+        <div style="font-size: 13px; color: var(--color-text-secondary);">Error budget sanity check</div>
+        <div id="error-verdict" style="font-size: 12px;" title="At a given p, d must be high enough that total spacetime volume × p_L ≪ 1."></div>
+      </div>
+      <div id="error-lines" style="font-family: var(--font-mono); font-size: 12px; line-height: 1.8; color: var(--color-text-secondary);"></div>
+      <div id="verdict-note" style="font-size: 12px; color: var(--color-text-secondary); margin-top: 10px; padding-top: 10px; border-top: 0.5px solid var(--color-border-tertiary); line-height: 1.6; display: none;"></div>
+      <div style="font-size: 11px; color: var(--color-text-tertiary); margin-top: 10px; padding-top: 10px; border-top: 0.5px solid var(--color-border-tertiary); line-height: 1.6;">
+        Rule of thumb: d must be high enough that <span style="font-family: var(--font-mono);">total volume × p_L ≪ 1</span>. Because p_L scales as p^((d+1)/2), each +2 in d roughly squares the suppression at fixed p.
+      </div>
+    </div>
+
+    <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.25rem;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px;">
+        <div style="font-size: 13px; color: var(--color-text-secondary);">Cost composition (log scale)</div>
+        <div style="font-size: 11px; color: var(--color-text-tertiary);">literature rows: each at its recommended d</div>
+      </div>
+      <div id="bar" style="display: flex; flex-direction: column; gap: 6px;"></div>
+    </div>
+
+    <div style="display: flex; gap: 8px; margin-bottom: 1.25rem;">
+      <a id="to-explorer" href="gadget-explorer.html" style="text-decoration: none;"><button style="font-size: 13px;">← Back to gadget explorer</button></a>
+    </div>
+
+    <div style="font-size: 12px; color: var(--color-text-tertiary); line-height: 1.6;">
+      T-counts are literature estimates, not simulations. Shor-2048 baseline from Gidney+Ekerå 2019 (arXiv:1905.09749, ~3×10⁹ Toffolis ≈ 6×10⁹ T). 2025 figure from Gidney arXiv:2505.15917 (~6.5×10⁹ Toffolis ≈ 1.3×10¹⁰ T). Recommended d values are approximate midpoints — data and factory patches typically run at different d in practice. Trotter estimates from PennyLane resource-estimator demo, scaled. 15-to-1 injection error 35·p³: Bravyi &amp; Kitaev, Phys. Rev. A 71, 022316 (2005); Litinski, Quantum 3, 128 (2019). Topological p_L: Fowler et al., Phys. Rev. A 86, 032324 (2012).
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    const ALGOS = {
+      shor2048:       { t: 6.0e9,  recD: 27, recDNote: "paper uses ~27–31 depending on patch role", desc: "Shor-2048, Gidney+Ekerå 2019 (~3×10⁹ Toffolis × 2T)." },
+      shor2048_2025:  { t: 1.3e10, recD: 25, recDNote: "paper uses lower d via cultivation + yoked codes", desc: "Shor-2048, Gidney 2025 (~6.5×10⁹ Toffolis × 2T); ~1M physical qubits." },
+      trotter100:     { t: 1.0e7,  recD: 17, recDNote: "moderate depth, d≈17 keeps topo budget comfortable", desc: "100-qubit Trotter, 1000 steps." },
+      trotter100_deep:{ t: 1.0e8,  recD: 21, recDNote: "dynamics run, longer volume needs more d", desc: "100-qubit Trotter, 10⁴ steps." },
+      custom:         { t: null,   recD: 13, recDNote: "pick d to match your spacetime volume", desc: "Custom T-count." }
+    };
+
+    function qubitsPerPatch(d) { return (2 * d - 1) * (2 * d - 1); }
+    function logicalError(d, p) {
+      const exp = Math.floor((d + 1) / 2);
+      return 0.1 * Math.pow(p / 0.01, exp);
+    }
+    function fmt(x) {
+      if (x === 0) return "0";
+      if (!isFinite(x)) return "∞";
+      if (x >= 1000 || x < 0.01) {
+        const exp = Math.floor(Math.log10(x));
+        const mant = x / Math.pow(10, exp);
+        return mant.toFixed(2) + "e" + exp;
+      }
+      return x.toFixed(3);
+    }
+    function fmtInt(x) {
+      if (x >= 1e6) {
+        const exp = Math.floor(Math.log10(x));
+        const mant = x / Math.pow(10, exp);
+        return mant.toFixed(2) + "e" + exp;
+      }
+      return Math.round(x).toLocaleString();
+    }
+    function parseT() {
+      const v = document.getElementById("tcount").value;
+      const n = parseFloat(v);
+      return isFinite(n) && n > 0 ? n : 0;
+    }
+
+    function updateAlgHint() {
+      const key = document.getElementById("alg").value;
+      const a = ALGOS[key];
+      const curD = parseInt(document.getElementById("dist").value) || 13;
+      const gap = a.recD - curD;
+      let badge = "";
+      if (gap > 4) badge = `<span style="color: var(--color-text-danger);">d=${curD} is far too low (recommended ~${a.recD})</span>`;
+      else if (gap > 0) badge = `<span style="color: var(--color-text-warning);">recommended d≈${a.recD}</span>`;
+      else badge = `<span style="color: var(--color-text-success);">d=${curD} ≥ recommended ${a.recD} ✓</span>`;
+      document.getElementById("alg-hint-text").innerHTML = `${a.desc} &nbsp;·&nbsp; ${badge}`;
+    }
+
+    function flashField(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.transition = "box-shadow 0.4s ease";
+      el.style.boxShadow = "0 0 0 3px var(--color-border-info)";
+      setTimeout(() => { el.style.boxShadow = ""; }, 600);
+    }
+
+    function readParams() {
+      const q = new URLSearchParams(window.location.search);
+      let prefilled = false;
+      if (q.has("d")) { document.getElementById("dist").value = q.get("d"); prefilled = true; }
+      if (q.has("p")) { document.getElementById("perr").value = q.get("p"); prefilled = true; }
+      if (q.has("patches")) { document.getElementById("patches").value = q.get("patches"); prefilled = true; }
+      if (q.has("rounds")) { document.getElementById("rounds").value = q.get("rounds"); prefilled = true; }
+      if (q.has("alg") && ALGOS[q.get("alg")]) document.getElementById("alg").value = q.get("alg");
+
+      if (prefilled) {
+        const d = document.getElementById("dist").value;
+        const p = document.getElementById("perr").value;
+        const banner = document.getElementById("prefill-banner");
+        banner.style.display = "block";
+        banner.textContent = `Pre-filled from gadget explorer: d=${d}, p=${p}, 15-to-1 distillation`;
+      }
+    }
+
+    function updateBackLink() {
+      const d = document.getElementById("dist").value;
+      const p = document.getElementById("perr").value;
+      document.getElementById("to-explorer").href = `gadget-explorer.html?g=distill&d=${d}&p=${p}`;
+    }
+
+    function compute() {
+      const d = parseInt(document.getElementById("dist").value) || 13;
+      const p = parseFloat(document.getElementById("perr").value) || 0.001;
+      const patches = parseInt(document.getElementById("patches").value) || 16;
+      const rounds = parseInt(document.getElementById("rounds").value) || (11 * d);
+      const factories = parseInt(document.getElementById("factories").value) || 1;
+      const overhead = parseFloat(document.getElementById("overhead").value) || 8;
+      const tCount = parseT();
+      const algKey = document.getElementById("alg").value;
+      const alg = ALGOS[algKey];
+
+      const qPatch = qubitsPerPatch(d);
+      const qFactory = patches * qPatch;
+      const qAll = qFactory * factories;
+      const qTotal = qAll * overhead;
+      const volumePerT = qFactory * rounds;
+      const totalVolume = tCount * volumePerT;
+      const factoryRounds = tCount * rounds;
+      const wallRounds = factories > 0 ? Math.ceil(tCount * rounds / factories) : 0;
+
+      const pInject = 35 * p * p * p;
+      const pTopo = logicalError(d, p);
+      const expTopo = Math.floor((d + 1) / 2);
+      const injectionFailureBudget = pInject * tCount;
+      const topoFailureBudget = pTopo * totalVolume;
+
+      document.getElementById("stat-t").textContent = fmtInt(tCount);
+      document.getElementById("stat-fr").textContent = fmtInt(factoryRounds);
+      document.getElementById("stat-q").textContent = fmtInt(qAll);
+      document.getElementById("stat-v").textContent = fmtInt(totalVolume);
+      document.getElementById("total-physical").textContent = fmtInt(qTotal);
+
+      document.getElementById("breakdown").innerHTML =
+        `<div>qubits per patch      = (2d − 1)² = (2·${d} − 1)² = <strong>${qPatch.toLocaleString()}</strong></div>` +
+        `<div>qubits per factory    = ${patches} patches × ${qPatch.toLocaleString()} = <strong>${qFactory.toLocaleString()}</strong></div>` +
+        `<div>qubits, ${factories} factories  = ${factories} × ${qFactory.toLocaleString()} = <strong>${fmtInt(qAll)}</strong></div>` +
+        `<div>T states needed       = <strong>${fmtInt(tCount)}</strong> (algorithm)</div>` +
+        `<div>factory-rounds total  = ${fmtInt(tCount)} × ${rounds} rounds = <strong>${fmtInt(factoryRounds)}</strong></div>` +
+        `<div>wall rounds (${factories} parallel) = ⌈${fmtInt(factoryRounds)} / ${factories}⌉ = <strong>${fmtInt(wallRounds)}</strong></div>` +
+        `<div>spacetime volume      = ${fmtInt(tCount)} T × ${qFactory.toLocaleString()} q × ${rounds} r = <strong>${fmtInt(totalVolume)}</strong></div>`;
+
+      const injAcceptable = injectionFailureBudget < 0.5;
+      const topoAcceptable = topoFailureBudget < 0.5;
+      document.getElementById("error-lines").innerHTML =
+        `<div title="Bravyi-Kitaev 15-to-1 distillation, 2005; Litinski 2019.">injection error/T  ≈ 35·p³ = 35·(${p})³ = ${fmt(pInject)}</div>` +
+        `<div>total injection budget = ${fmt(pInject)} × ${fmtInt(tCount)} T = <strong>${fmt(injectionFailureBudget)}</strong> ${injAcceptable ? "✓" : "✗ exceeds 1"}</div>` +
+        `<div title="Surface-code logical error per patch-round, MWPM decoder, threshold p_th=0.01.">topological error/patch-round ≈ 0.1 × (p / 0.01)^((d+1)/2) = 0.1·(${p}/0.01)^${expTopo} = ${fmt(pTopo)}</div>` +
+        `<div>total topological budget = ${fmt(pTopo)} × ${fmtInt(totalVolume)} = <strong>${fmt(topoFailureBudget)}</strong> ${topoAcceptable ? "✓" : "✗ exceeds 1"}</div>`;
+
+      const verdict = document.getElementById("error-verdict");
+      const note = document.getElementById("verdict-note");
+      if (injAcceptable && topoAcceptable) {
+        verdict.innerHTML = `<span style="color: var(--color-text-success);">both budgets under 0.5 ✓</span>`;
+        note.style.display = "none";
+      } else if (!injAcceptable && topoAcceptable) {
+        verdict.innerHTML = `<span style="color: var(--color-text-danger);">injection dominates</span>`;
+        note.style.display = "block";
+        note.textContent = `Injection budget exceeds 1. Use cascaded (15-to-1)² for output error ≈35·(35·p³)³, or magic-state cultivation (Gidney+Shutty+Jones 2024).`;
+      } else if (injAcceptable && !topoAcceptable) {
+        verdict.innerHTML = `<span style="color: var(--color-text-danger);">topology dominates — increase d</span>`;
+        note.style.display = "block";
+        note.textContent = `Topological budget exceeds 1. Increase d to ~${alg.recD}+ (${alg.recDNote}).`;
+      } else {
+        verdict.innerHTML = `<span style="color: var(--color-text-danger);">both fail — cascade + larger d</span>`;
+        note.style.display = "block";
+        note.textContent = `Both budgets exceed 1. Increase d to ~${alg.recD}+ and use cascaded (15-to-1)ⁿ distillation.`;
+      }
+
+      const barEl = document.getElementById("bar");
+      const comparisons = [
+        { label: "Shor-2048 (2019)",       key: "shor2048",        t: 6.0e9  },
+        { label: "Shor-2048 (2025)",       key: "shor2048_2025",   t: 1.3e10 },
+        { label: "Trotter-100, 10³ steps", key: "trotter100",      t: 1.0e7  },
+        { label: "Trotter-100, 10⁴ steps", key: "trotter100_deep", t: 1.0e8  }
+      ].map(c => {
+        const recD = ALGOS[c.key].recD;
+        const qp = (2 * recD - 1) * (2 * recD - 1);
+        const rf = 11 * recD;
+        return Object.assign(c, { d: recD, vol: c.t * 16 * qp * rf });
+      });
+      comparisons.push({ label: `This config (d=${d})`, vol: totalVolume, d: d, highlight: true });
+      const maxLog = Math.log10(Math.max.apply(null, comparisons.map(c => c.vol)));
+      const minLog = Math.log10(Math.min.apply(null, comparisons.map(c => c.vol)));
+      barEl.innerHTML = comparisons.map(c => {
+        const lg = Math.log10(c.vol);
+        const pct = ((lg - minLog) / (maxLog - minLog + 0.001)) * 100;
+        const color = c.highlight ? "var(--color-background-info)" : "var(--color-background-secondary)";
+        const textColor = c.highlight ? "var(--color-text-info)" : "var(--color-text-primary)";
+        return `<div style="display: grid; grid-template-columns: 180px 1fr 130px; gap: 8px; align-items: center; font-size: 12px;">
+          <div style="color: var(--color-text-secondary); font-family: var(--font-mono);">${c.label}</div>
+          <div style="height: 14px; background: ${color}; border-radius: 3px; width: ${Math.max(pct, 4)}%;"></div>
+          <div style="text-align: right; font-family: var(--font-mono); color: ${textColor};">d=${c.d} · ${fmtInt(c.vol)}</div>
+        </div>`;
+      }).join("");
+
+      updateAlgHint();
+      updateBackLink();
+    }
+
+    document.getElementById("alg").addEventListener("change", function(e) {
+      const a = ALGOS[e.target.value];
+      if (a.t !== null) document.getElementById("tcount").value = a.t.toExponential(1);
+      compute();
+    });
+    ["dist", "perr", "patches", "rounds", "factories", "tcount", "overhead"].forEach(id => {
+      document.getElementById(id).addEventListener("input", compute);
+    });
+    document.getElementById("use-recommended").addEventListener("click", function() {
+      const a = ALGOS[document.getElementById("alg").value];
+      document.getElementById("dist").value = a.recD;
+      document.getElementById("rounds").value = 11 * a.recD;
+      flashField("dist");
+      flashField("rounds");
+      compute();
+    });
+
+    readParams();
+    compute();
+  })();
+  </script>
+</body>
+</html>
