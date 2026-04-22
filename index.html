@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FT gadget suite</title>
+  <meta name="description" content="Three connected tools for planning fault-tolerant quantum operations on the surface code: a gadget explorer, a benchmark estimator, and an Ising pre-decoder. Analytical estimates with every formula shown inline." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="FT gadget suite" />
+  <meta property="og:description" content="Fault-tolerant quantum gadgets — formulas shown inline. Gadget explorer, benchmark estimator, Ising pre-decoder." />
+  <meta property="og:url" content="https://athurlow.github.io/ft-gadget-suite/" />
+  <meta property="og:image" content="https://athurlow.github.io/ft-gadget-suite/assets/og-card.svg" />
+  <meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="stylesheet" href="styles/shared.css" />
 </head>
 <body>
@@ -13,6 +22,7 @@
       <a href="index.html" class="active">Home</a>
       <a href="gadget-explorer.html">Gadget explorer</a>
       <a href="benchmark-estimator.html">Benchmark estimator</a>
+      <a href="ising-decoder.html">Ising decoder</a>
       <a href="https://github.com/athurlow/ft-gadget-suite">GitHub</a>
     </nav>
 
@@ -44,7 +54,7 @@
         <div class="tool-card">
           <h2 style="margin: 0 0 6px;">Ising decoder</h2>
           <p style="margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 1.6;">
-            Ising-model pre-decoder for surface-code syndromes. [Add once the tool is dropped into the repo — see README.]
+            Map the syndrome volume (2D × T) to a 3D random-bond Ising model and pre-process with a CNN before MWPM. Set d, T, p, and the syndrome-density reduction α; get an effective p_eff, an LER suppression factor, and a sparse-blossom MWPM speedup. Cross-links into the gadget explorer at p_eff so you can see whether your d is actually large enough.
           </p>
         </div>
       </a>
