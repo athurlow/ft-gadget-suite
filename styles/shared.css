@@ -234,3 +234,16 @@ a {
 code, pre {
   font-family: var(--font-mono);
 }
+
+.tool-card {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-lg);
+  padding: 1.25rem 1.5rem;
+  transition: border-color 0.15s;
+}
+
+a:hover > .tool-card,
+a:focus-visible > .tool-card {
+  border-color: var(--color-border-secondary);
+}

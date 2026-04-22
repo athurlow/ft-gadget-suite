@@ -23,7 +23,7 @@
 
     <div style="display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 2rem;">
       <a href="gadget-explorer.html" style="text-decoration: none; color: inherit;">
-        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem 1.5rem; transition: border-color 0.15s;">
+        <div class="tool-card">
           <h2 style="margin: 0 0 6px;">Gadget explorer</h2>
           <p style="margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 1.6;">
             Pick a gadget (lattice-surgery CNOT, 15-to-1 distillation, FT Hadamard, prep, measurement). See resource counts, a spacetime diagram, and the logical error estimate for your chosen code distance and physical error rate. Separate distillation output-error card shows the two independent failure modes.
@@ -32,7 +32,7 @@
       </a>
 
       <a href="benchmark-estimator.html" style="text-decoration: none; color: inherit;">
-        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem 1.5rem;">
+        <div class="tool-card">
           <h2 style="margin: 0 0 6px;">Benchmark estimator</h2>
           <p style="margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 1.6;">
             Takes a distillation gadget and an algorithm T-count budget, returns total magic states, factory-rounds, spacetime volume, and honest error-budget verdicts. Pre-loaded with Shor-2048 (Gidney+Ekerå 2019 and Gidney 2025) and 100-qubit Trotter configurations. Per-algorithm recommended d surfaces the hard truth about scale.
@@ -41,7 +41,7 @@
       </a>
 
       <a href="ising-decoder.html" style="text-decoration: none; color: inherit;">
-        <div style="background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem 1.5rem;">
+        <div class="tool-card">
           <h2 style="margin: 0 0 6px;">Ising decoder</h2>
           <p style="margin: 0; color: var(--color-text-secondary); font-size: 14px; line-height: 1.6;">
             Ising-model pre-decoder for surface-code syndromes. [Add once the tool is dropped into the repo — see README.]

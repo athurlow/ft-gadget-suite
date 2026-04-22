@@ -196,20 +196,28 @@
 
     function readParams() {
       const q = new URLSearchParams(window.location.search);
-      let prefilled = false;
-      if (q.has("d")) { document.getElementById("dist").value = q.get("d"); prefilled = true; }
-      if (q.has("p")) { document.getElementById("perr").value = q.get("p"); prefilled = true; }
-      if (q.has("patches")) { document.getElementById("patches").value = q.get("patches"); prefilled = true; }
-      if (q.has("rounds")) { document.getElementById("rounds").value = q.get("rounds"); prefilled = true; }
-      if (q.has("alg") && ALGOS[q.get("alg")]) document.getElementById("alg").value = q.get("alg");
+      const filled = [];
+      if (q.has("d")) { document.getElementById("dist").value = q.get("d"); filled.push(`d=${q.get("d")}`); }
+      if (q.has("p")) { document.getElementById("perr").value = q.get("p"); filled.push(`p=${q.get("p")}`); }
+      if (q.has("patches")) { document.getElementById("patches").value = q.get("patches"); filled.push(`patches=${q.get("patches")}`); }
+      if (q.has("rounds")) { document.getElementById("rounds").value = q.get("rounds"); filled.push(`rounds=${q.get("rounds")}`); }
+      if (q.has("alg") && ALGOS[q.get("alg")]) { document.getElementById("alg").value = q.get("alg"); filled.push(`alg=${q.get("alg")}`); }
 
-      if (prefilled) {
-        const d = document.getElementById("dist").value;
-        const p = document.getElementById("perr").value;
+      if (filled.length) {
         const banner = document.getElementById("prefill-banner");
         banner.style.display = "block";
-        banner.textContent = `Pre-filled from gadget explorer: d=${d}, p=${p}, 15-to-1 distillation`;
+        banner.textContent = `Pre-filled from URL: ${filled.join(", ")}`;
       }
+    }
+
+    function writeParams() {
+      const q = new URLSearchParams();
+      q.set("alg", document.getElementById("alg").value);
+      q.set("d", document.getElementById("dist").value);
+      q.set("p", document.getElementById("perr").value);
+      q.set("patches", document.getElementById("patches").value);
+      q.set("rounds", document.getElementById("rounds").value);
+      window.history.replaceState({}, "", window.location.pathname + "?" + q.toString());
     }
 
     function updateBackLink() {
@@ -236,7 +244,7 @@
       const volumePerT = qFactory * rounds;
       const totalVolume = tCount * volumePerT;
       const factoryRounds = tCount * rounds;
-      const wallRounds = factories > 0 ? Math.ceil(tCount * rounds / factories) : 0;
+      const wallRounds = Math.ceil(tCount * rounds / factories);
 
       const pInject = 35 * p * p * p;
       const pTopo = logicalError(d, p);
@@ -315,6 +323,7 @@
 
       updateAlgHint();
       updateBackLink();
+      writeParams();
     }
 
     document.getElementById("alg").addEventListener("change", function(e) {
